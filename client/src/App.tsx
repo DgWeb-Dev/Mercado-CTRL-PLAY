@@ -27,7 +27,7 @@ function destinationFor(role?: string) {
 }
 
 function ProtectedRoute({ role, children }: { role: ProtectedRole; children: React.ReactNode }) {
-  const { user, loading, error } = useAuth();
+  const { user, loading } = useAuth();
   const [location, setLocation] = useLocation();
 
   useEffect(() => {
@@ -37,8 +37,8 @@ function ProtectedRoute({ role, children }: { role: ProtectedRole; children: Rea
     setLocation(`/login?next=${encodeURIComponent(next)}`);
   }, [loading, location, setLocation, user]);
 
-  if (loading) return <RouteLoading message="Verificando sua sessão segura…" />;
-  if (!user) return <RouteLoading message={error ? "Sessão inválida. Abrindo o acesso seguro…" : "Abrindo o acesso seguro…"} />;
+  if (loading) return <RouteLoading message="Carregando…" />;
+  if (!user) return <RouteLoading message="Abrindo o acesso…" />;
   if (!user.profile.is_active) return <AccessDenied title="Conta inativa" text="Seu perfil está inativo no Supabase. Um administrador precisa reativá-lo antes de qualquer operação." />;
   if (!roleAllows(role, user.businessRole)) {
     return <AccessDenied title="Área não autorizada" text={`Sua conta possui o papel ${user.businessRole}, portanto esta área não está disponível para você.`} actionLabel="Abrir minha área" onAction={() => setLocation(destinationFor(user.businessRole))} />;
@@ -60,8 +60,8 @@ function Router() {
   return <div key={location} className="route-transition min-h-screen">
     <Switch>
     <Route path="/" component={Home} />
-    <Route path="/login" component={() => <AuthPage mode="login" notice="Faça login para entrar em uma área protegida do Mercado CTRL+PLAY." />} />
-    <Route path="/cadastro" component={() => <AuthPage mode="signup" notice="Seu primeiro acesso cria um perfil de cliente real no Supabase após a autenticação." />} />
+    <Route path="/login" component={() => <AuthPage mode="login" />} />
+    <Route path="/cadastro" component={() => <AuthPage mode="signup" />} />
     <Route path="/email-confirmado" component={EmailConfirmedPage} />
     <Route path="/confirmacao-email" component={EmailConfirmedPage} />
     <Route path="/cliente" component={() => <ProtectedRoute role="customer"><CustomerPortal /></ProtectedRoute>} />
