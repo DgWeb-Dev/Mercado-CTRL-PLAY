@@ -17,6 +17,29 @@ const logApiError = (error: unknown) => {
   }
 };
 
+async function fetchApiResponse(input: RequestInfo | URL, init?: RequestInit) {
+  const response = await globalThis.fetch(input, init);
+  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+  if (contentType.includes("json")) return response;
+
+  // Uma função/proxy pode devolver HTML em uma falha. O tRPC espera JSON;
+  // normalize a resposta para evitar expor um erro bruto de JSON.parse.
+  const message = response.status >= 500
+    ? "O serviço está temporariamente indisponível. Tente novamente em instantes."
+    : "Não foi possível concluir esta solicitação.";
+  return new Response(JSON.stringify([{
+    error: {
+      json: {
+        message,
+        data: { code: "INTERNAL_SERVER_ERROR", httpStatus: response.status || 500 },
+      },
+    },
+  }]), {
+    status: response.status || 500,
+    headers: { "content-type": "application/json" },
+  });
+}
+
 queryClient.getQueryCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") logApiError(event.query.state.error);
 });
@@ -47,7 +70,7 @@ const trpcClient = trpc.createClient({
         return {};
       },
       fetch(input, init) {
-        return globalThis.fetch(input, {
+        return fetchApiResponse(input, {
           ...(init ?? {}),
           credentials: "include",
         });
