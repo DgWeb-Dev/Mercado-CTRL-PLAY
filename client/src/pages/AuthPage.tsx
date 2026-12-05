@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, CheckCircle2, Github, KeyRound, Loader2, MailCheck, ShieldCheck, ShoppingCart, UserPlus } from "lucide-react";
+import { AlertCircle, ArrowRight, Github, Loader2, MailCheck, ShieldCheck, ShoppingCart, UserPlus } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useEffect, useState } from "react";
@@ -15,7 +15,7 @@ const destinationFor = (role?: string) =>
 
 export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
   const [, setLocation] = useLocation();
-  const { user, loading, error } = useAuth();
+  const { user, loading } = useAuth();
   const [busy, setBusy] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -40,7 +40,15 @@ export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
         credentials: "include",
         body: JSON.stringify({ email, password, name: isSignup ? name : undefined }),
       });
-      const result = await response.json() as { ok?: boolean; error?: string; needsEmailConfirmation?: boolean };
+      const raw = await response.text();
+      let result: { ok?: boolean; error?: string; needsEmailConfirmation?: boolean } = {};
+      if (raw.trim()) {
+        try {
+          result = JSON.parse(raw) as typeof result;
+        } catch {
+          throw new Error(response.ok ? "O servidor retornou uma resposta inesperada." : "Não foi possível concluir o acesso agora. Tente novamente.");
+        }
+      }
       if (!response.ok || !result.ok) throw new Error(result.error || "Não foi possível concluir o acesso.");
       if (result.needsEmailConfirmation) {
         setConfirmationPending(true);
@@ -55,7 +63,7 @@ export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
   };
 
   if (loading || user?.profile?.is_active) {
-    return <AuthLoading message={user ? "Abrindo sua área protegida…" : "Verificando sua sessão segura…"} />;
+    return <AuthLoading message={user ? "Abrindo sua área…" : "Carregando…"} />;
   }
 
   if (user && !user.profile.is_active) {
@@ -63,9 +71,9 @@ export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#f4f8fc] text-slate-950">
-      <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[minmax(0,1.1fr)_minmax(440px,0.9fr)]">
-        <section className="relative flex flex-col justify-between overflow-hidden bg-[#082c52] px-6 py-7 text-white sm:px-10 lg:px-16 lg:py-10">
+    <main className="min-h-[100dvh] overflow-hidden bg-[#f4f8fc] text-slate-950">
+      <div className="mx-auto grid min-h-[100dvh] max-w-[1440px] lg:grid-cols-[minmax(0,1.1fr)_minmax(440px,0.9fr)]">
+        <section className="relative flex flex-col justify-between overflow-hidden bg-[#082c52] px-6 py-5 text-white sm:px-10 lg:px-14 lg:py-7">
           <div className="absolute -right-28 top-20 h-80 w-80 rounded-full bg-[#0f5e98]/50 blur-3xl" />
           <div className="absolute -bottom-32 -left-28 h-96 w-96 rounded-full bg-[#f97316]/20 blur-3xl" />
           <div className="relative">
@@ -80,19 +88,15 @@ export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
             </button>
           </div>
 
-          <div className="relative max-w-2xl py-16 lg:py-0">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#f8a15c]/35 bg-[#f97316]/10 px-3 py-1.5 text-xs font-bold text-[#ffc18f]">
-              <ShieldCheck className="h-3.5 w-3.5" /> acesso protegido pelo Supabase
-            </p>
-            <h1 className="mt-7 max-w-2xl text-4xl font-black leading-[0.98] tracking-[-0.04em] sm:text-6xl lg:text-7xl">
+          <div className="relative max-w-2xl py-8 lg:py-0">
+            <h1 className="max-w-2xl text-4xl font-black leading-[0.98] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
               Sua compra começa com <span className="text-[#f97316]">controle.</span>
             </h1>
-            <p className="mt-7 max-w-xl text-base leading-7 text-white/65 sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-7 text-white/65 sm:text-lg">
               Entre ou crie sua conta para comprar pelo site, acompanhar a separação e retirar no estabelecimento com um token seguro validado pela nossa equipe.
             </p>
-            <div className="mt-9 grid gap-3 sm:grid-cols-3">
-              <Benefit icon={<KeyRound />} title="Sessão real" text="Cookie seguro e sessão validada no servidor." />
-              <Benefit icon={<CheckCircle2 />} title="Perfil cliente" text="Primeiro acesso cria seu perfil de negócio." />
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <Benefit icon={<ShieldCheck />} title="Compra protegida" text="Acompanhe seu pedido até a retirada." />
               <Benefit icon={<ShieldCheck />} title="Retirada segura" text="Token não libera a entrega sem pagamento." />
             </div>
           </div>
@@ -100,28 +104,26 @@ export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
           <p className="relative text-xs font-semibold text-white/45">Mercado CTRL+PLAY · operação online sem fila</p>
         </section>
 
-        <section className="flex items-center justify-center px-5 py-10 sm:px-10 lg:px-14">
+        <section className="flex items-center justify-center px-5 py-6 sm:px-10 lg:px-12 lg:py-8">
           <div className="w-full max-w-md">
-            <div className="mb-8 flex items-center justify-between gap-4">
+            <div className="mb-5">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.2em] text-[#0f5e98]">acesso ao mercado</p>
                 <p className="mt-2 text-sm font-semibold text-slate-500">{isSignup ? "Cadastre sua conta para começar." : "Entre para continuar sua compra."}</p>
               </div>
-              <img src="/brand/cliente-lockup.png" alt="Mercado CTRL+PLAY · área do cliente" className="h-12 w-36 object-contain" />
             </div>
 
-            <div className="rounded-[2rem] border border-[#d7e7f5] bg-white p-6 shadow-[0_24px_80px_rgba(8,44,82,0.12)] sm:p-8">
+            <div className="rounded-[1.5rem] border border-[#d7e7f5] bg-white p-5 shadow-[0_20px_60px_rgba(8,44,82,0.12)] sm:p-7">
               <div className="flex items-center gap-3">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#fff4e9] text-[#c2410c]"><UserPlus className="h-5 w-5" /></span>
                 <div><h2 className="text-2xl font-black tracking-tight text-[#082c52]">{isSignup ? "Criar minha conta" : "Entrar com segurança"}</h2><p className="mt-1 text-sm text-slate-500">{isSignup ? "Cadastre-se diretamente no banco seguro do mercado." : "Entre com o e-mail e a senha da sua conta."}</p></div>
               </div>
 
               {notice && <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#b8d8ec] bg-[#eaf3fb] p-4 text-sm font-semibold leading-5 text-[#174b78]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5e98]" />{notice}</div>}
-              {error && <Feedback tone="error" text="A sessão anterior não pôde ser validada. Entre novamente para continuar." />}
               {loginError && <Feedback tone="error" text={loginError} />}
               {confirmationPending && <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#b8d8ec] bg-[#eaf3fb] p-4 text-sm font-semibold leading-5 text-[#174b78]"><MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5e98]" /><span>Conta criada. Confirme o e-mail pelo link enviado pelo Supabase e depois entre por esta tela.</span></div>}
 
-              <form onSubmit={submitAuth} className="mt-7 space-y-4">
+              <form onSubmit={submitAuth} className="mt-5 space-y-3.5">
                 {isSignup && <label className="block text-left"><span className="mb-1.5 block text-xs font-bold text-[#082c52]">Nome</span><input value={name} onChange={event => setName(event.target.value)} autoComplete="name" maxLength={120} className="w-full rounded-xl border border-[#d7e7f5] px-4 py-3 text-sm outline-none focus:border-[#0f5e98] focus:ring-2 focus:ring-[#0f5e98]/15" placeholder="Como devemos chamar você?" /></label>}
                 <label className="block text-left"><span className="mb-1.5 block text-xs font-bold text-[#082c52]">E-mail</span><input value={email} onChange={event => setEmail(event.target.value)} type="email" required autoComplete="email" className="w-full rounded-xl border border-[#d7e7f5] px-4 py-3 text-sm outline-none focus:border-[#0f5e98] focus:ring-2 focus:ring-[#0f5e98]/15" placeholder="voce@exemplo.com" /></label>
                 <label className="block text-left"><span className="mb-1.5 block text-xs font-bold text-[#082c52]">Senha</span><input value={password} onChange={event => setPassword(event.target.value)} type="password" required minLength={6} maxLength={128} autoComplete={isSignup ? "new-password" : "current-password"} className="w-full rounded-xl border border-[#d7e7f5] px-4 py-3 text-sm outline-none focus:border-[#0f5e98] focus:ring-2 focus:ring-[#0f5e98]/15" placeholder="Mínimo de 6 caracteres" /></label>
@@ -131,11 +133,6 @@ export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
                 </button>
               </form>
 
-              <div className="mt-6 grid gap-3 border-t border-slate-100 pt-6 text-xs leading-5 text-slate-500">
-                <p><strong className="text-[#082c52]">Primeiro acesso:</strong> o sistema cria automaticamente seu perfil de cliente no Supabase depois da confirmação do e-mail.</p>
-                <p><strong className="text-[#082c52]">Já tem conta:</strong> entre com o mesmo e-mail e a senha cadastrada para acessar sua área.</p>
-                <p><strong className="text-[#082c52]">Segurança:</strong> a senha é validada e armazenada pelo Supabase Auth; o Mercado CTRL+PLAY não expõe a chave administrativa no navegador.</p>
-              </div>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-400">
@@ -143,7 +140,7 @@ export default function AuthPage({ mode = "entry", notice }: AuthPageProps) {
               <span aria-hidden="true">·</span>
               <button onClick={() => setLocation("/cadastro")} className={`rounded-full px-3 py-1.5 transition ${isSignup ? "bg-[#082c52] text-white" : "hover:bg-white hover:text-[#082c52]"}`}>Quero criar conta</button>
             </div>
-            <p className="mt-8 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-400">
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-400">
               <span>Feito por</span>
               <span className="font-black text-[#082c52]">Diego G.</span>
               <span aria-hidden="true">·</span>
