@@ -2,6 +2,10 @@ import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
 import { useCallback, useMemo } from "react";
 
+function isExpectedAnonymousError(error: unknown) {
+  return error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED";
+}
+
 type UseAuthOptions = {
   /** Mantido para compatibilidade de chamadas antigas; a navegação agora é responsabilidade do guard de rota. */
   redirectOnUnauthenticated?: boolean;
@@ -42,7 +46,9 @@ export function useAuth(_options?: UseAuthOptions) {
   return useMemo(() => ({
     user: meQuery.data ?? null,
     loading: meQuery.isLoading || logoutMutation.isPending,
-    error: meQuery.error ?? logoutMutation.error ?? null,
+    // Um visitante sem cookie recebe 401 de propósito; isso não é uma falha
+    // de sessão e não deve aparecer como alerta na tela de login.
+    error: (meQuery.error && !isExpectedAnonymousError(meQuery.error)) ? meQuery.error : logoutMutation.error ?? null,
     isAuthenticated: Boolean(meQuery.data),
     refresh: () => meQuery.refetch(),
     logout,
