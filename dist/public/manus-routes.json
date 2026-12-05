@@ -1,0 +1,18 @@
+{
+  "routes": [
+    { "path": "/", "title": "Acesso Mercado CTRL PLAY" },
+    { "path": "/login", "title": "Entrar" },
+    { "path": "/cadastro", "title": "Criar conta" },
+    { "path": "/email-confirmado", "title": "E-mail confirmado" },
+    { "path": "/confirmacao-email", "title": "Confirmação de e-mail" },
+    { "path": "/cliente", "title": "Área do cliente" },
+    { "path": "/cliente/pedidos", "title": "Meus pedidos" },
+    { "path": "/funcionario", "title": "Operação de retirada" },
+    { "path": "/administracao", "title": "Painel administrativo" },
+    { "path": "/administracao/produtos", "title": "Produtos e estoque" },
+    { "path": "/administracao/pedidos", "title": "Pedidos" },
+    { "path": "/administracao/equipe", "title": "Equipe e perfis" },
+    { "path": "/administracao/auditoria", "title": "Auditoria" },
+    { "path": "/administracao/configuracoes", "title": "Configurações operacionais" }
+  ]
+}
